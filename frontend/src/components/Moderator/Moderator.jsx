@@ -107,12 +107,11 @@ export default function ModeratorInterface() {
     }
 
     try {
+        // 1. Save patient to Express backend
         const response = await fetch("http://localhost:8000/patient/register", {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${localStorage.getItem("token")}`, // Assuming token is stored in localStorage
-            },
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
             body: JSON.stringify(formData),
         });
 
@@ -123,14 +122,37 @@ export default function ModeratorInterface() {
             throw new Error(data.message || "Failed to register patient");
         }
 
-        toast.success("Patient record successfully saved!");
+        toast.success("Patient record saved!");
 
-        // Reset form after successful submission
-        // setFormData({...}) - Uncomment if needed
+        // 2. Auto-trigger triage prediction via FastAPI
+        try {
+            const triagePayload = {
+                Age: formData.age, Gender: formData.gender,
+                Heart_Rate: formData.heartRate, Systolic_BP: formData.systolicBP,
+                Diastolic_BP: formData.diastolicBP, Oxygen_Saturation: formData.oxygenSaturation || "",
+                Respiratory_Rate: formData.respiratoryRate || "", Body_Temperature: formData.bodyTemperature || "",
+                Glasgow_Coma_Scale: formData.glasgowComaScale || "15", Pain_Level: String(formData.painLevel?.[0] || "5"),
+                Symptoms: formData.symptoms || "", Consciousness_Level: formData.consciousnessLevel || "Alert",
+                Arrival_Mode: formData.arrivalMode || "Walk-in",
+            };
+            const triageRes = await fetch("http://localhost:8001/api/triage/predict", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(triagePayload),
+            });
+            const triageData = await triageRes.json();
+            if (triageData.prediction) {
+                const p = triageData.prediction;
+                const emoji = p.priority === "Immediate" ? "🔴" : p.priority === "Urgent" ? "🟡" : "🟢";
+                toast.success(`${emoji} Triage: ${p.priority} (${p.confidence}% confidence)`, { duration: 6000 });
+            }
+        } catch (triageErr) {
+            console.warn("Triage auto-predict failed:", triageErr);
+        }
     } catch (error) {
+        console.error("Submit error:", error);
         toast.error(`Submission Failed: ${error.message}`);
     }
-};
+  };
 
   const handleCancel = () => {
     // Reset form

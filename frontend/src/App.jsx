@@ -1,19 +1,14 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import { useEffect } from "react";
-import toast, { Toaster } from 'react-hot-toast';
+import { Toaster } from 'react-hot-toast';
 import AuthPage from "./components/AuthPage/AuthPage";
 import ModeratorInterface from "./components/Moderator/Moderator";
 import Navbar from "./components/Navbar/Navbar";
 import Page from "./components/Hospital/page";
 import PatientDashboard from "./components/Patient/PatientDashboard";
+import AIDashboard from "./components/AI/AIDashboard";
+import AllocationAnalytics from "./components/Hospital/AllocationAnalytics";
 
 const App = () => {
-
-  useEffect(()=>{
-    toast.success("Here is the toast!",{
-      position:'bottom-center'
-    });
-  },[]);
 
   return (
     <>
@@ -35,6 +30,12 @@ const App = () => {
         <Route path="/HPatient" element={ // Hospital Patients
               <PatientDashboard/>
           } />
+        <Route path="/ai" element={ // AI Clinical Decision Support
+              <AIDashboard/>
+          } />
+        <Route path="/analytics" element={ // Allocation Analytics
+              <AllocationAnalytics/>
+          } />
         </Routes>
       </BrowserRouter>
     </>
@@ -42,3 +43,4 @@ const App = () => {
 }
 
 export default App
+

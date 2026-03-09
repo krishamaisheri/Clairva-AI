@@ -2,8 +2,10 @@ import React, { useState } from "react";
 import axios from "axios";
 import { Eye, EyeClosed } from "lucide-react";
 import toast from "react-hot-toast";
+import { useNavigate } from "react-router-dom";
 
 const Signup = () => {
+  const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(true);
   const [formData, setFormData] = useState({
     name: "",
@@ -47,10 +49,24 @@ const Signup = () => {
     e.preventDefault();
     if (!validate()) return;
     try {
-      const response = await axios.post("/api/signup", formData);
-      toast.success("Signup successful");
+      const payload = {
+        email: formData.email,
+        password: formData.password,
+        pincode: formData.pincode,
+        city: formData.city,
+        moderator: formData.name,
+        moderator_number: formData.whatsapp,
+        role: formData.role,
+        region: formData.region,
+      };
+      const response = await axios.post("http://localhost:8000/auth/signup", payload, {
+        withCredentials: true,
+      });
+      toast.success("Signup successful!");
+      localStorage.setItem("user", JSON.stringify(response.data));
+      navigate("/moderator");
     } catch (error) {
-      toast.error("Signup failed");
+      toast.error(error.response?.data?.message || "Signup failed");
     }
   };
 
@@ -92,8 +108,12 @@ const Signup = () => {
                     <option key={option} value={option}>{option}</option>
                   ))
                 ) : (
-                  ["Hospital", "Moderator"].map((option) => (
-                    <option key={option} value={option}>{option}</option>
+                  [
+                    { value: "hospital", label: "Hospital" },
+                    { value: "camp", label: "Camp" },
+                    { value: "moderator", label: "Moderator" },
+                  ].map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
                   ))
                 )}
               </select>

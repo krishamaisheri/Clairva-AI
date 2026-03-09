@@ -6,6 +6,7 @@ import StatisticsCards from "./statistics-cards"
 import ChartSection from "./charts"
 import PatientQueueTable from "./patient-queue"
 import AlertsSection from "./alerts"
+import ResourceAllocation from "./resource-allocation"
 
 export default function DashboardLayout() {
   return (
@@ -18,6 +19,7 @@ export default function DashboardLayout() {
             <div className="container mx-auto space-y-8">
               <StatisticsCards />
               <ChartSection />
+              <ResourceAllocation />
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2">
                   <PatientQueueTable />
@@ -33,4 +35,3 @@ export default function DashboardLayout() {
     </SidebarProvider>
   )
 }
-

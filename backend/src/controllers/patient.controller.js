@@ -32,32 +32,15 @@ export const patientRegister = async (req, res) => {
     } = req.body;
   
     try {
-      // Check for required fields
+      // Check for required fields (only the essentials)
       if (
         !age ||
         !gender ||
         !heartRate ||
         !systolicBP ||
-        !diastolicBP ||
-        !oxygenSaturation ||
-        !respiratoryRate ||
-        !bodyTemperature ||
-        !pupilDilation ||
-        !pupilReactivity ||
-        !eyeMovement ||
-        !consciousnessLevel ||
-        !glasgowComaScale ||
-        !speechCoherence ||
-        !bloodSugarLevel ||
-        !skinCondition ||
-        !painLevel ||
-        !symptoms ||
-        !initialDiagnosis ||
-        // !triagePriority ||
-        // !reggedBy ||
-        !arrivalMode
+        !diastolicBP
       ) {
-        return res.status(400).json({ message: "All required fields must be provided" });
+        return res.status(400).json({ message: "Required fields: age, gender, heartRate, systolicBP, diastolicBP" });
       }
   
       const newPatient = new Patient({

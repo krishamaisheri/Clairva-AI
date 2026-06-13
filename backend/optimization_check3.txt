@@ -1,0 +1,20 @@
+North General: Beds_Avail=0, Staff_Avail=250, Vents=50
+North Memorial: Beds_Avail=0, Staff_Avail=280, Vents=60
+North Community: Beds_Avail=0, Staff_Avail=230, Vents=45
+North Regional: Beds_Avail=0, Staff_Avail=260, Vents=55
+North University: Beds_Avail=0, Staff_Avail=255, Vents=53
+South Central: Beds_Avail=0, Staff_Avail=300, Vents=70
+South Regional: Beds_Avail=0, Staff_Avail=290, Vents=65
+South University: Beds_Avail=0, Staff_Avail=325, Vents=75
+South Memorial: Beds_Avail=0, Staff_Avail=310, Vents=72
+South Community: Beds_Avail=0, Staff_Avail=285, Vents=63
+East Care: Beds_Avail=0, Staff_Avail=275, Vents=60
+East Medical Center: Beds_Avail=0, Staff_Avail=265, Vents=57
+East County: Beds_Avail=0, Staff_Avail=280, Vents=62
+East Regional: Beds_Avail=0, Staff_Avail=290, Vents=64
+East University: Beds_Avail=0, Staff_Avail=260, Vents=55
+West Emergency: Beds_Avail=0, Staff_Avail=295, Vents=66
+West Health System: Beds_Avail=0, Staff_Avail=280, Vents=62
+West Children's: Beds_Avail=0, Staff_Avail=240, Vents=50
+West Regional: Beds_Avail=0, Staff_Avail=270, Vents=58
+West Medical Center: Beds_Avail=0, Staff_Avail=265, Vents=57

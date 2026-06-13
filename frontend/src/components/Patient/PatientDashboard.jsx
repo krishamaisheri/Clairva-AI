@@ -15,6 +15,9 @@ import AdmittedPatients from "./AdmittedPatients"
 import PatientCharts from "./PatientCharts"
 import PatientNotifications from "./PatientNotifications"
 import ExportReports from "./ExportReports"
+import ImageDiagnosis from "./ImageDiagnosis"
+import SymptomSearch from "./SymptomSearch"
+import MedicalAnalysis from "./MedicalAnalysis"
 
 export default function PatientDashboard() {
   const [date, setDate] = useState({
@@ -155,6 +158,12 @@ export default function PatientDashboard() {
             <AdmittedPatients searchQuery={searchQuery} />
 
             <ExportReports dateRange={date} />
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <MedicalAnalysis />
+              <ImageDiagnosis />
+              <SymptomSearch />
+            </div>
           </div>
         </main>
       </div>
@@ -164,4 +173,5 @@ export default function PatientDashboard() {
     </div>
   )
 }
+
 

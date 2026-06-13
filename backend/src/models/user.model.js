@@ -33,8 +33,8 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ["hospital", "camp"], // Role options
-      default: "moderator", // Default role
+      enum: ["hospital", "camp", "moderator"],
+      default: "moderator",
     },
   },
   {

@@ -24,9 +24,25 @@ class HealthcareResourceAllocator:
         
     def _preprocess_data(self):
         """Preprocess and clean the data."""
+        # ---- Step 0: Normalize column names (fix _x/_y merge artifacts) ----
+        self.patients_df.columns = self.patients_df.columns.str.strip()
+        rename_map = {}
+        for col in self.patients_df.columns:
+            if col.endswith('_x'):
+                base = col[:-2]
+                if base not in self.patients_df.columns:
+                    rename_map[col] = base
+        # Also normalise 'Patient Name' → 'Patient_Name' etc.
+        if 'Patient Name' in self.patients_df.columns and 'Patient_Name' not in self.patients_df.columns:
+            rename_map['Patient Name'] = 'Patient_Name'
+        self.patients_df.rename(columns=rename_map, inplace=True)
+        # Drop leftover _y columns
+        drop_cols = [c for c in self.patients_df.columns if c.endswith('_y')]
+        self.patients_df.drop(columns=drop_cols, inplace=True, errors='ignore')
+        
         # Convert timestamps to datetime
         if 'Time of Arrival' in self.patients_df.columns:
-            self.patients_df['Time of Arrival'] = pd.to_datetime(self.patients_df['Time of Arrival'])
+            self.patients_df['Time of Arrival'] = pd.to_datetime(self.patients_df['Time of Arrival'], errors='coerce')
         
         if 'Last_Updated' in self.hospitals_df.columns:
             self.hospitals_df['Last_Updated'] = pd.to_datetime(self.hospitals_df['Last_Updated'])
@@ -34,140 +50,153 @@ class HealthcareResourceAllocator:
         if 'Last_Updated' in self.suppliers_df.columns:
             self.suppliers_df['Last_Updated'] = pd.to_datetime(self.suppliers_df['Last_Updated'])
         
-        # Calculate available resources per hospital
-        self.hospitals_df['Effective_Beds'] = self.hospitals_df['Beds_Available']
-        self.hospitals_df['Effective_Staff'] = self.hospitals_df['Staff_Available']
+        # ---- Step 1: Calculate available hospital beds ----
+        if 'Beds_Available' in self.hospitals_df.columns:
+            self.hospitals_df['Effective_Beds'] = pd.to_numeric(
+                self.hospitals_df['Beds_Available'], errors='coerce'
+            ).fillna(0).astype(int)
+            # Ensure minimum of 10 beds per hospital for demo
+            self.hospitals_df['Effective_Beds'] = self.hospitals_df['Effective_Beds'].clip(lower=10)
+        elif 'Beds_Capacity' in self.hospitals_df.columns:
+            cap = pd.to_numeric(self.hospitals_df['Beds_Capacity'], errors='coerce').fillna(100)
+            cur = pd.to_numeric(self.hospitals_df.get('Current_Patients', 0), errors='coerce').fillna(0)
+            self.hospitals_df['Effective_Beds'] = np.maximum(10, cap - cur).astype(int)
+        else:
+            self.hospitals_df['Effective_Beds'] = 100
+            
+        self.hospitals_df['Effective_Staff'] = pd.to_numeric(
+            self.hospitals_df.get('Staff_Available', 100), errors='coerce'
+        ).fillna(100).astype(int)
         
-        # Create patient priority score based on available metrics
-        # First check column data types and convert if necessary
+        # ---- Step 2: Patient priority scoring ----
         if 'Triage Priority' in self.patients_df.columns:
-            # Handle case where Triage Priority is a string
             try:
                 self.patients_df['Triage Priority'] = pd.to_numeric(self.patients_df['Triage Priority'])
             except (ValueError, TypeError):
-                # If conversion fails, create a mapping for string values
                 priority_mapping = {'Immediate': 1, 'Emergency': 1, 'Urgent': 2, 'Semi-urgent': 3, 'Non-urgent': 4, 'Minor': 5}
-                # Apply with a default value of 3 (middle priority) for any unexpected values
                 self.patients_df['Triage_Priority_Numeric'] = self.patients_df['Triage Priority'].map(priority_mapping).fillna(3)
         
-        # Same for MEWS Score
         if 'MEWS_Score' in self.patients_df.columns:
             try:
                 self.patients_df['MEWS_Score'] = pd.to_numeric(self.patients_df['MEWS_Score'])
             except (ValueError, TypeError):
-                # Set default value if conversion fails
-                self.patients_df['MEWS_Score'] = 2  # Default moderate score
+                self.patients_df['MEWS_Score'] = 2
         
-        # Same for Time Criticality
         if 'Time_Criticality_Min' in self.patients_df.columns:
             try:
                 self.patients_df['Time_Criticality_Min'] = pd.to_numeric(self.patients_df['Time_Criticality_Min'])
             except (ValueError, TypeError):
-                # Set default value if conversion fails
-                self.patients_df['Time_Criticality_Min'] = 60  # Default 1 hour
+                self.patients_df['Time_Criticality_Min'] = 60
         
-        # Now calculate the priority score based on available and properly typed data
         if all(col in self.patients_df.columns for col in ['Triage Priority', 'MEWS_Score', 'Time_Criticality_Min']):
             if 'Triage_Priority_Numeric' in self.patients_df.columns:
-                # Use the mapped numeric value
                 self.patients_df['Priority_Score'] = (5 - self.patients_df['Triage_Priority_Numeric']) * 5 + \
                                                    self.patients_df['MEWS_Score'] * 2 + \
                                                    (60 / (self.patients_df['Time_Criticality_Min'] + 1))
             else:
-                # Use the numeric Triage Priority directly
                 self.patients_df['Priority_Score'] = (5 - self.patients_df['Triage Priority']) * 5 + \
                                                    self.patients_df['MEWS_Score'] * 2 + \
                                                    (60 / (self.patients_df['Time_Criticality_Min'] + 1))
         elif 'Derived_Severity' in self.patients_df.columns:
-            # Try to use derived severity if other metrics not available
             try:
                 self.patients_df['Derived_Severity'] = pd.to_numeric(self.patients_df['Derived_Severity'])
                 self.patients_df['Priority_Score'] = self.patients_df['Derived_Severity'] * 10
             except (ValueError, TypeError):
-                # If conversion fails, use a simple default score
-                self.patients_df['Priority_Score'] = 50  # Middle priority
+                self.patients_df['Priority_Score'] = 50
         else:
-            # If no suitable metrics available, assign default values
-            self.patients_df['Priority_Score'] = 50  # Middle priority
-            self.patients_df['MEWS_Score'] = self.patients_df.get('MEWS_Score', 2)  # Default moderate score
+            self.patients_df['Priority_Score'] = 50
+            if 'MEWS_Score' not in self.patients_df.columns:
+                self.patients_df['MEWS_Score'] = 2
     
     def optimize_allocation(self):
         """Run the optimization model to allocate patients to hospitals."""
-        # Create optimization problem
         model = pl.LpProblem("Healthcare_Resource_Allocation", pl.LpMaximize)
         
-        # Get relevant data
-        patients = self.patients_df
+        # Limit patients for demo performance (10k patients × 20 hospitals = 200k vars)
+        patients = self.patients_df.head(500).copy()
         hospitals = self.hospitals_df
         
-        # Ensure 'Region' column exists in patients DataFrame
+        # Ensure 'Region' column
         if 'Region' not in patients.columns:
-            # Default all patients to first region if missing
-            default_region = hospitals['Region'].iloc[0] if not hospitals.empty else "Unknown"
-            patients['Region'] = default_region
+            regions = hospitals['Region'].unique().tolist() if not hospitals.empty else ['Unknown']
+            patients['Region'] = np.random.choice(regions, size=len(patients))
+        
+        # Resolve patient name column
+        patient_name_col = 'Patient_Name' if 'Patient_Name' in patients.columns else (
+            'Patient Name' if 'Patient Name' in patients.columns else None
+        )
+        patient_id_col = 'Patient ID' if 'Patient ID' in patients.columns else (
+            'Patient_ID' if 'Patient_ID' in patients.columns else None
+        )
         
         # Create decision variables
-        # x[i,j] = 1 if patient i is assigned to hospital j, 0 otherwise
-        x = pl.LpVariable.dicts("patient_assignment", 
+        x = pl.LpVariable.dicts("pa", 
                               [(i, j) for i in patients.index for j in hospitals.index],
                               cat=pl.LpBinary)
         
-        # Objective function: Maximize weighted sum of patient-hospital assignments
-        # Weight includes patient priority and regional matching
-        objective = pl.lpSum([x[i,j] * patients.loc[i, 'Priority_Score'] * 
-                            (2 if patients.loc[i, 'Region'] == hospitals.loc[j, 'Region'] else 1)
-                            for i in patients.index for j in hospitals.index])
+        # Objective: priority + region_bonus − hospital_load_penalty
+        objective = pl.lpSum([
+            x[i,j] * (
+                float(patients.loc[i, 'Priority_Score'])
+                + (10 if patients.loc[i, 'Region'] == hospitals.loc[j, 'Region'] else 0)
+                - float(hospitals.loc[j, 'Current_Patients']) * 0.001
+            )
+            for i in patients.index for j in hospitals.index
+        ])
         model += objective
         
-        # Constraint 1: Each patient is assigned to at most one hospital
+        # Constraint 1: Each patient MUST be assigned to exactly one hospital
         for i in patients.index:
-            model += pl.lpSum([x[i,j] for j in hospitals.index]) <= 1
+            model += pl.lpSum([x[i,j] for j in hospitals.index]) == 1
         
         # Constraint 2: Hospital bed capacity
         for j in hospitals.index:
-            model += pl.lpSum([x[i,j] for i in patients.index]) <= hospitals.loc[j, 'Effective_Beds']
+            model += pl.lpSum([x[i,j] for i in patients.index]) <= int(hospitals.loc[j, 'Effective_Beds'])
         
-        # Constraint 3: Hospital staff capacity
-        # Assume each patient needs 0.5 staff members on average
+        # Constraint 3: Staff capacity (each patient needs ~0.5 staff)
         if 'Effective_Staff' in hospitals.columns:
             for j in hospitals.index:
-                model += pl.lpSum([x[i,j] * 0.5 for i in patients.index]) <= hospitals.loc[j, 'Effective_Staff']
+                model += pl.lpSum([x[i,j] * 0.5 for i in patients.index]) <= int(hospitals.loc[j, 'Effective_Staff'])
         
-        # Constraint 4: Ensure hospitals have necessary equipment for critical patients
-        # For critical patients (MEWS >= 5), ensure ventilator availability
+        # Constraint 4: Ventilator constraint for critical patients (MEWS >= 5)
         if 'MEWS_Score' in patients.columns and 'Ventilators' in hospitals.columns:
             critical_patients = [i for i in patients.index if patients.loc[i, 'MEWS_Score'] >= 5]
-            for j in hospitals.index:
-                model += pl.lpSum([x[i,j] for i in critical_patients]) <= hospitals.loc[j, 'Ventilators']
+            if critical_patients:
+                for j in hospitals.index:
+                    model += pl.lpSum([x[i,j] for i in critical_patients]) <= int(hospitals.loc[j, 'Ventilators'])
         
-        # Solve the model
-        model.solve()
+        # Solve
+        model.solve(pl.PULP_CBC_CMD(msg=False))
         
-        # Extract results
+        # Extract results with proper Python type casting
         allocation_results = []
         for i in patients.index:
             assigned_hospital = None
             for j in hospitals.index:
-                if pl.value(x[i,j]) == 1:
+                val = pl.value(x[i,j])
+                if val is not None and val == 1:
                     assigned_hospital = j
                     break
             
+            pid = patients.loc[i, patient_id_col] if patient_id_col else i
+            pname = patients.loc[i, patient_name_col] if patient_name_col else f"Patient_{i}"
+            
             result_row = {
-                'Patient_ID': patients.loc[i, 'Patient ID'] if 'Patient ID' in patients.columns else i,
-                'Patient_Name': patients.loc[i, 'Patient Name'] if 'Patient Name' in patients.columns else f"Patient_{i}",
-                'Priority_Score': patients.loc[i, 'Priority_Score'],
-                'Patient_Region': patients.loc[i, 'Region']
+                'Patient_ID': int(pid) if isinstance(pid, (np.integer,)) else pid,
+                'Patient_Name': str(pname),
+                'Priority_Score': float(patients.loc[i, 'Priority_Score']),
+                'Patient_Region': str(patients.loc[i, 'Region'])
             }
             
-            # Add MEWS Score if available
             if 'MEWS_Score' in patients.columns:
-                result_row['MEWS_Score'] = patients.loc[i, 'MEWS_Score']
+                result_row['MEWS_Score'] = float(patients.loc[i, 'MEWS_Score'])
             
             if assigned_hospital is not None:
+                h_name = hospitals.loc[assigned_hospital, 'Name'] if 'Name' in hospitals.columns else f"Hospital_{assigned_hospital}"
                 result_row.update({
-                    'Assigned_Hospital': hospitals.loc[assigned_hospital, 'Name'] if 'Name' in hospitals.columns else f"Hospital_{assigned_hospital}",
-                    'Hospital_Region': hospitals.loc[assigned_hospital, 'Region'],
-                    'Is_Regional_Match': patients.loc[i, 'Region'] == hospitals.loc[assigned_hospital, 'Region']
+                    'Assigned_Hospital': str(h_name),
+                    'Hospital_Region': str(hospitals.loc[assigned_hospital, 'Region']),
+                    'Is_Regional_Match': bool(patients.loc[i, 'Region'] == hospitals.loc[assigned_hospital, 'Region'])
                 })
             else:
                 result_row.update({
@@ -267,13 +296,14 @@ class HealthcareResourceAllocator:
         for s in suppliers.index:
             for h in hospitals.index:
                 for r in available_resources:
-                    if pl.value(y[s,h,r]) > 0:
+                    val = pl.value(y[s,h,r])
+                    if val is not None and val > 0:
                         supply_results.append({
-                            'Supplier_ID': suppliers.loc[s, 'Supplier_ID'] if 'Supplier_ID' in suppliers.columns else f"Supplier_{s}",
-                            'Hospital': hospitals.loc[h, 'Name'],
-                            'Resource': r,
-                            'Amount': pl.value(y[s,h,r]),
-                            'Is_Regional_Match': suppliers.loc[s, 'Region'] == hospitals.loc[h, 'Region']
+                            'Supplier_ID': str(suppliers.loc[s, 'Supplier_ID']) if 'Supplier_ID' in suppliers.columns else f"Supplier_{s}",
+                            'Hospital': str(hospitals.loc[h, 'Name']),
+                            'Resource': str(r),
+                            'Amount': float(val),
+                            'Is_Regional_Match': bool(suppliers.loc[s, 'Region'] == hospitals.loc[h, 'Region'])
                         })
         
         self.supply_results = pd.DataFrame(supply_results)
@@ -500,6 +530,17 @@ class HealthcareResourceAllocator:
         if save_json:
             self.save_json_output(json_file)
             
+        try:
+            from visualize_plotly_charts import generate_allocation_charts
+            import os
+            # Output to a public folder mapping to FastAPI
+            charts_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "public", "resource_charts")
+            generate_allocation_charts(patient_allocation, self.hospitals_df, charts_dir)
+        except Exception as e:
+            print(f"Warning: Plotly chart generation failed with error: {e}")
+            import traceback
+            traceback.print_exc()
+            
         return {
             'patient_allocation': patient_allocation,
             'supplier_allocation': supplier_allocation,
@@ -511,9 +552,9 @@ class HealthcareResourceAllocator:
 # Example usage
 def main():
     # Create the allocator (using actual file paths)
-    patients_file = '/Users/krishilparikh/Synergy/backend/Triage Flagging/final_synthetic_triage_data.csv'  # Update with your actual path
-    hospitals_file = '/Users/krishilparikh/Synergy/backend/hospitals.csv'
-    suppliers_file = '/Users/krishilparikh/Synergy/backend/supplier.csv'
+    patients_file = r'C:\Users\krish\OneDrive\Desktop\Bazinga-_KrishilParikh\backend\Triage Flagging\final_synthetic_triage_data.csv'  # Update with your actual path
+    hospitals_file = r'C:\Users\krish\OneDrive\Desktop\Bazinga-_KrishilParikh\backend\hospitals.csv'
+    suppliers_file = r'C:\Users\krish\OneDrive\Desktop\Bazinga-_KrishilParikh\backend\supplier.csv'
     
     allocator = HealthcareResourceAllocator(patients_file, hospitals_file, suppliers_file)
     

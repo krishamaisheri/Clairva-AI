@@ -1,0 +1,22 @@
+Hospital capacities:
+North General: Beds=500, Current=500
+North Memorial: Beds=550, Current=550
+North Community: Beds=450, Current=450
+North Regional: Beds=520, Current=520
+North University: Beds=510, Current=510
+South Central: Beds=600, Current=600
+South Regional: Beds=580, Current=580
+South University: Beds=650, Current=650
+South Memorial: Beds=620, Current=537
+South Community: Beds=570, Current=483
+East Care: Beds=550, Current=550
+East Medical Center: Beds=530, Current=530
+East County: Beds=560, Current=560
+East Regional: Beds=580, Current=580
+East University: Beds=520, Current=520
+West Emergency: Beds=590, Current=590
+West Health System: Beds=560, Current=560
+West Children's: Beds=480, Current=480
+West Regional: Beds=540, Current=471
+West Medical Center: Beds=530, Current=452
+Total Patients to allocate: 10000

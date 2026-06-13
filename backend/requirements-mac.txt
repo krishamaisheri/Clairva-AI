@@ -1,0 +1,33 @@
+fastapi
+uvicorn
+
+pandas
+numpy
+scikit-learn
+
+pulp
+
+# For Apple macOS (Apple Silicon) use the macOS-specific TensorFlow builds.
+# Requires Python 3.10 or 3.11
+tensorflow-macos
+tensorflow-metal
+ml-dtypes
+
+torch
+torchvision
+
+transformers
+sentence-transformers
+faiss-cpu
+
+opencv-python
+Pillow
+pytesseract
+pdfplumber
+
+openai
+requests
+tiktoken
+
+python-multipart
+python-dotenv

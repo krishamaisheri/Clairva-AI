@@ -35,7 +35,7 @@ const Login = () => {
                 return;
             }
             setLoading(true)
-            const {data} = await axios.post('http://localhost:8000/auth/login', userData);
+            const {data} = await axios.post('http://localhost:8000/auth/login', userData, { withCredentials: true });
             console.log("User data : ",data);
             toast.success("Logged in successfully 🎉",{
                 position:"top-right"

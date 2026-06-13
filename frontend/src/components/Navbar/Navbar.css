@@ -1,12 +1,14 @@
 @font-face {
     font-family: 'MyCustomFont';
-    src: url('../../../public/fonts/Vampire Wars.ttf') format('truetype');
+    src: url('/fonts/Vampire Wars.ttf') format('truetype');
 }
+
 *{
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
+
 .logo {
     font-size: 2rem;
     font-weight: 500;

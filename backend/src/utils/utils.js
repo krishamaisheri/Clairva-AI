@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import User from "../models/user.model.js";
 
 import dotenv from "dotenv";
 dotenv.config();
@@ -18,7 +19,7 @@ export const generateToken = (userID, role, res) => {
   return token;
 };
 
-export const verifyToken = (req, res, next) => {
+export const verifyToken = async (req, res, next) => {
   const token = req.cookies.jwt;
 
   if (!token) {
@@ -27,8 +28,11 @@ export const verifyToken = (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findById(decoded.userID);
+    if (!user) {
+      return res.status(403).json({ message: "Invalid or expired token" });
+    }
     req.userID = decoded.userID;
-    console.log(req.userID);
     next();
   } catch (error) {
     return res.status(403).json({ message: "Invalid or expired token" });

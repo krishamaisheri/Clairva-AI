@@ -34,7 +34,7 @@ import json
 import base64
 
 # API request details
-DEEPINFRA_API_KEY = 'shCB7ORblguQauKofulSXZ3HVz04AXtb'
+DEEPINFRA_API_KEY = os.environ.get('DEEPINFRA_API_KEY', '')
 MODEL_URL = 'https://api.deepinfra.com/v1/inference/google/gemma-2-9b-it'
 HEADERS = {
     'Authorization': f'Bearer {DEEPINFRA_API_KEY}',
@@ -42,7 +42,7 @@ HEADERS = {
 }
 
 # OpenAI API Key
-openai.api_key = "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"
+openai.api_key = os.environ.get('OPENAI_API_KEY', '')
 
 class AnalyticsHelper:
     def __init__(self):

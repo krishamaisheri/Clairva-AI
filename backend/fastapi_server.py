@@ -27,6 +27,16 @@ from pydantic import BaseModel
 
 warnings.filterwarnings("ignore")
 
+# Windows' default console codepage (cp1252) can't encode the emoji used in
+# startup/status log messages below, which crashes the process before it
+# ever binds a port. Force UTF-8 stdout/stderr so logging never hard-fails.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        try:
+            _stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
+
 # Load environment variables
 load_dotenv()
 
@@ -76,6 +86,50 @@ DISEASE_SYMPTOMS_CSV = DIAGNOSIS_DIR / "DiseaseAndSymptoms.csv"
 DISEASE_PRECAUTION_CSV = DIAGNOSIS_DIR / "Disease precaution.csv"
 
 
+def load_keras_model_compat(path: str):
+    """
+    Load a Keras .h5 model, falling back to a compatibility patch for models
+    saved with an older Keras version where InputLayer configs used the now-removed
+    'batch_shape' kwarg (raises "Unrecognized keyword arguments: ['batch_shape']"
+    on current TF/Keras). In that case, rewrite the embedded model config to use
+    'batch_input_shape' instead, rebuild the architecture from JSON, and load the
+    saved weights back onto it.
+    """
+    import tensorflow as tf
+
+    try:
+        return tf.keras.models.load_model(path, compile=False)
+    except TypeError as e:
+        if "batch_shape" not in str(e):
+            raise
+        import h5py
+
+        with h5py.File(path, "r") as f:
+            model_config = f.attrs.get("model_config")
+            if model_config is None:
+                raise
+            if isinstance(model_config, bytes):
+                model_config = model_config.decode("utf-8")
+            config = json.loads(model_config)
+
+        def patch_batch_shape(node):
+            if isinstance(node, dict):
+                if node.get("class_name") == "InputLayer":
+                    inner = node.get("config", {})
+                    if "batch_shape" in inner:
+                        inner["batch_input_shape"] = inner.pop("batch_shape")
+                for v in node.values():
+                    patch_batch_shape(v)
+            elif isinstance(node, list):
+                for v in node:
+                    patch_batch_shape(v)
+
+        patch_batch_shape(config)
+        model = tf.keras.models.model_from_json(json.dumps(config))
+        model.load_weights(path)
+        return model
+
+
 # ============================================================
 # MODULE 1: TRIAGE PREDICTION
 # ============================================================
@@ -88,6 +142,7 @@ class TriageModule:
         self.label_encoders = None
         self.scaler = None
         self.testing_mode = True
+        self.model_status = "not_initialized"
         self.priority_mapping = {0: "Immediate", 1: "Delayed", 2: "Urgent"}
 
         self.categorical_fields = [
@@ -111,7 +166,7 @@ class TriageModule:
             import tensorflow as tf
 
             if TRIAGE_MODEL_PATH.exists() and TRIAGE_ENCODERS_PATH.exists() and TRIAGE_SCALER_PATH.exists():
-                self.model = tf.keras.models.load_model(str(TRIAGE_MODEL_PATH))
+                self.model = load_keras_model_compat(str(TRIAGE_MODEL_PATH))
                 with open(TRIAGE_ENCODERS_PATH, "rb") as f:
                     self.label_encoders = pickle.load(f)
                 with open(TRIAGE_SCALER_PATH, "rb") as f:
@@ -122,10 +177,13 @@ class TriageModule:
                         i: p for i, p in enumerate(self.label_encoders["Triage Priority"].classes_)
                     }
                 self.testing_mode = False
+                self.model_status = "loaded"
                 print("✅ Triage ML model loaded successfully")
             else:
+                self.model_status = "model_files_missing"
                 print("⚠️ Triage model files not found — running in testing mode")
         except Exception as e:
+            self.model_status = f"load_failed: {type(e).__name__} (see server logs for details)"
             print(f"⚠️ Triage model load failed: {e} — running in testing mode")
 
     def predict(self, patient_data: dict) -> dict:
@@ -137,6 +195,7 @@ class TriageModule:
                 "confidence": confidence,
                 "probabilities": {"Immediate": 33.3, "Urgent": 33.3, "Delayed": 33.4},
                 "testing_mode": True,
+                "model_status": self.model_status,
             }
 
         try:
@@ -188,6 +247,7 @@ class TriageModule:
                     for i in range(len(prediction[0]))
                 },
                 "testing_mode": False,
+                "model_status": self.model_status,
             }
         except Exception as e:
             print(f"Triage prediction error: {e}")
@@ -303,6 +363,7 @@ class DiagnosisModule:
 
     def __init__(self):
         self.testing_mode = True
+        self.model_status = "not_initialized"
         self.brain_model = None
         self.chest_model = None
         self.brain_classes = ["glioma", "meningioma", "no tumor", "pituitary"]
@@ -319,12 +380,15 @@ class DiagnosisModule:
             import tensorflow as tf
 
             if PNEUMONIA_MODEL_PATH.exists():
-                self.chest_model = tf.keras.models.load_model(str(PNEUMONIA_MODEL_PATH))
+                self.chest_model = load_keras_model_compat(str(PNEUMONIA_MODEL_PATH))
                 print("✅ Pneumonia detection model loaded")
                 self.testing_mode = False
+                self.model_status = "loaded"
             else:
+                self.model_status = "model_files_missing"
                 print("⚠️ Pneumonia model not found — image analysis in testing mode")
         except Exception as e:
+            self.model_status = f"load_failed: {type(e).__name__} (see server logs for details)"
             print(f"⚠️ Image model load failed: {e}")
 
         # Brain tumor model requires PyTorch — load if available
@@ -371,7 +435,12 @@ class DiagnosisModule:
 
     def analyze_image(self, image_path: str, image_type: str) -> dict:
         """Analyze a medical image (brain MRI or chest X-ray)."""
-        if self.testing_mode:
+        model_available = (
+            (image_type == "brain" and self.brain_model is not None)
+            or (image_type == "chest" and self.chest_model is not None)
+        )
+
+        if self.testing_mode or not model_available:
             classes = self.brain_classes if image_type == "brain" else self.chest_classes
             prediction = random.choice(classes)
             confidence = round(random.uniform(70, 99), 2)
@@ -379,6 +448,7 @@ class DiagnosisModule:
                 "prediction": prediction,
                 "confidence": confidence,
                 "testing_mode": True,
+                "model_status": self.model_status,
                 "analysis": self._generate_template_analysis(prediction, confidence, image_type),
             }
 
@@ -418,6 +488,7 @@ class DiagnosisModule:
                 "prediction": prediction,
                 "confidence": round(confidence, 2),
                 "testing_mode": False,
+                "model_status": self.model_status,
                 "analysis": self._generate_template_analysis(prediction, confidence, image_type),
             }
         except Exception as e:

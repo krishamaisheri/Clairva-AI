@@ -483,7 +483,9 @@ if __name__ == "__main__":
         print("Warning: Model files not found. This is just a demonstration of the agent structure.")
     
     # Validate OpenAI API key directly
-    api_key = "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"
+    api_key = os.environ.get("OPENAI_API_KEY", "")
+    if not api_key:
+        print("Warning: OPENAI_API_KEY not set in environment. Skipping OpenAI connection test.")
     
     print(f"\n\n==== TESTING OPENAI API KEY ====")
     print(f"API Key provided: {api_key[:8]}...{api_key[-5:]}")

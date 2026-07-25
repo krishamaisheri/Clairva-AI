@@ -53,8 +53,8 @@ export const signup = async (req, res) => {
     
 
     if (newUser) {
-      generateToken(newUser._id, newUser.role, res);
       await newUser.save();
+      generateToken(newUser._id, newUser.role, res);
       res.status(201).json({
         _id: newUser._id,
         email: newUser.email,

@@ -17,16 +17,21 @@ import base64
 import pdfplumber
 import openai
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 # Create Flask application
-app = Flask(__name__)
-app.config['SECRET_KEY'] = 'medical-analysis-secret-key'
+# The templates for this app live in "template/" (singular), not Flask's
+# default "templates/" — point Flask at the real directory explicitly.
+app = Flask(__name__, template_folder=os.path.join(BASE_DIR, 'template'))
+app.config['SECRET_KEY'] = os.environ.get('FLASK_SECRET_KEY', 'dev-only-insecure-secret-change-me')
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///medical_analysis.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['UPLOAD_FOLDER'] = os.path.join(os.getcwd(), 'uploads')
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max upload
 
-# Set OpenAI API key - replace with your actual key
-openai.api_key = "your_openai_api_key"
+# Set OpenAI API key from environment; leave unset if not provided (falls back
+# to template-based analysis, see generate_analysis()).
+openai.api_key = os.environ.get('OPENAI_API_KEY', '')
 
 # Ensure upload directories exist
 os.makedirs(os.path.join(app.config['UPLOAD_FOLDER'], 'images'), exist_ok=True)
@@ -111,24 +116,28 @@ class MedicalAnalysisAgent:
         self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
         print(f"Using device: {self.device}")
         
-        # Initialize models
-        self.brain_model = "/Users/krishilparikh/Desktop/diagnostic-assistant-/brain_tumor.pth"
-        self.chest_model = "/Users/krishilparikh/Desktop/diagnostic-assistant-/pneumonia_detection_cnn_lstm_model.h5"
-        
+        # Initialize models (paths are relative to this repo, overridable via env vars)
+        self.brain_model = None
+        self.chest_model = None
+
         # Try loading models, set to testing mode if models not available
         self.testing_mode = False
         try:
-            # Update these paths to where your models are actually stored
-            brain_model_path = os.path.join(os.getcwd(), 'models', '/Users/krishilparikh/Desktop/diagnostic-assistant-/brain_tumor.pth')
+            brain_model_path = os.environ.get(
+                'BRAIN_MODEL_PATH', os.path.join(BASE_DIR, 'brain_tumor.pth')
+            )
             self.brain_model = torch.load(brain_model_path, map_location=self.device)
             self.brain_model.eval()
         except Exception as e:
             print(f"\nWarning: Brain tumor model not found: {str(e)}")
             print("Running in testing mode with simulated predictions.")
             self.testing_mode = True
-        
+
         try:
-            chest_model_path = os.path.join(os.getcwd(), 'models', '/Users/krishilparikh/Desktop/diagnostic-assistant-/pneumonia_detection_cnn_lstm_model.h')
+            chest_model_path = os.environ.get(
+                'CHEST_MODEL_PATH',
+                os.path.join(BASE_DIR, 'pneumonia_detection_cnn_lstm_model.h5'),
+            )
             self.chest_model = tf.keras.models.load_model(chest_model_path)
         except Exception as e:
             if not self.testing_mode:
@@ -631,4 +640,6 @@ def get_statistics_charts():
         }), 500
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    debug_mode = os.environ.get('FLASK_DEBUG', 'false').lower() == 'true'
+    port = int(os.environ.get('PORT', 5000))
+    app.run(debug=debug_mode, port=port)

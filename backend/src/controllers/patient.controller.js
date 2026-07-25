@@ -88,7 +88,7 @@ export const patientRegister = async (req, res) => {
     try {
         const patient=await Patient.find({});
         if(patient)
-            res.status(201).json({ patients: patient });
+            res.status(200).json({ patients: patient });
     } catch (error) {
         res.status(500).json({ message: "Error fetching patients" });
     }

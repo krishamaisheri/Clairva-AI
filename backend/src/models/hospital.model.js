@@ -18,6 +18,6 @@ const hospitalSchema = new mongoose.Schema({
 
 
 
-const Hospital = mongoose.model("hospital1", hospitalSchema);
+const Hospital = mongoose.model("Hospital", hospitalSchema);
 
 export default Hospital;

@@ -9,6 +9,6 @@ const resourceSchema = new mongoose.Schema({
     lastUpdated: { type: Date, required: true }
 });
 
-const Resource = mongoose.model("Hospital1", resourceSchema);
+const Resource = mongoose.model("Resource", resourceSchema);
 
 export default Resource;

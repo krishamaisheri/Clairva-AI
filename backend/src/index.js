@@ -33,6 +33,16 @@ app.use("/patient", patientRoutes);
 app.use("/hospital", hospitalRoutes);
 app.use("/resource", resourceRoutes);
 
+// Catch malformed JSON / other body-parser errors before they hit Express's
+// default (stack-trace-leaking) error handler.
+app.use((err, req, res, next) => {
+  if (err.type === "entity.parse.failed" || err instanceof SyntaxError) {
+    return res.status(400).json({ message: "Malformed request body" });
+  }
+  console.error("Unhandled error:", err);
+  res.status(500).json({ message: "Internal Server Error" });
+});
+
   connectDB()
 .then(() => {
   app.listen(port, () => {

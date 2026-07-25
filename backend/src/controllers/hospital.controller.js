@@ -41,6 +41,9 @@ export const deetHospital = async (req, res) => {
 
     } catch (error) {
         console.error("Error in hospital registration:", error.message);
+        if (error.name === "ValidationError" || error.name === "CastError") {
+            return res.status(400).json({ message: "Invalid hospital data" });
+        }
         res.status(500).json({ message: "Internal Server Error" });
     }
 };
@@ -49,7 +52,7 @@ export const getHospital = async (req, res) => {
     try {
         const hospital=await Hospital.find({});
         if(hospital)
-            res.status(201).json({hospitals: hospital });
+            res.status(200).json({hospitals: hospital });
     } catch (error) {
         res.status(500).json({ message: "Error fetching hospitals" });
     }

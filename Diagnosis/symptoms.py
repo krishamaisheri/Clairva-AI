@@ -1,3 +1,4 @@
+import os
 import pandas as pd
 import openai
 import faiss
@@ -134,7 +135,7 @@ def get_precautions(disease_name):
     return ["No specific precautions found."]
 
 # OpenAI API Key
-openai.api_key = "your_openai_api_key"
+openai.api_key = os.environ.get("OPENAI_API_KEY", "")
 
 # Generate a response using OpenAI
 def generate_response(disease, precautions, input_symptoms):

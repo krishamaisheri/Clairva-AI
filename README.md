@@ -1,4 +1,4 @@
-# 🏥 Bazinga — AI Clinical Decision Support System
+# 🏥 Clairva AI — AI Clinical Decision Support System
 
 A full-stack intelligent healthcare platform with **ML prediction models**, **LLM-powered reasoning** (Llama 3.1 via OpenRouter), and **resource optimization** — built with React, Express/MongoDB, and FastAPI.
 

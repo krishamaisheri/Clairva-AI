@@ -1,5 +1,5 @@
 """
-Unified FastAPI server for Bazinga Healthcare Platform
+Unified FastAPI server for Clairva AI Healthcare Platform
 Exposes ML modules (triage, resource allocation, diagnosis) as REST APIs.
 Runs on port 8001 alongside the Node.js Express server (port 8000).
 """
@@ -32,7 +32,7 @@ load_dotenv()
 
 # === App Setup ===
 app = FastAPI(
-    title="Bazinga Healthcare API",
+    title="Clairva AI Healthcare API",
     description="ML-powered triage, resource allocation, and diagnosis APIs",
     version="1.0.0",
 )
@@ -497,7 +497,7 @@ class LLMEngine:
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
             "HTTP-Referer": "http://localhost:5173",
-            "X-Title": "Bazinga Healthcare",
+            "X-Title": "Clairva AI Healthcare",
         }
         payload = {
             "model": model,
@@ -599,7 +599,7 @@ Provide clinical guidelines, recommended tests, and monitoring plan."""
     def chat(self, message: str, context: dict = None) -> str:
         """General medical AI assistant chat."""
         system = (
-            "You are Bazinga AI, a medical assistant for healthcare professionals. "
+            "You are Clairva AI, a medical assistant for healthcare professionals. "
             "You help interpret triage results, explain medical conditions, suggest "
             "diagnostic approaches, and answer clinical questions. "
             "Always remind that AI suggestions require physician confirmation. "
@@ -617,7 +617,7 @@ Provide clinical guidelines, recommended tests, and monitoring plan."""
 # Initialize Modules
 # ============================================================
 
-print("\n🚀 Initializing Bazinga Healthcare API modules...")
+print("\n🚀 Initializing Clairva AI Healthcare API modules...")
 triage_module = TriageModule()
 resource_module = ResourceModule()
 diagnosis_module = DiagnosisModule()
@@ -994,5 +994,5 @@ if __name__ == "__main__":
     import uvicorn
 
     port = int(os.getenv("FASTAPI_PORT", "8001"))
-    print(f"\n🏥 Starting Bazinga Healthcare FastAPI on port {port}...")
+    print(f"\n🏥 Starting Clairva AI Healthcare FastAPI on port {port}...")
     uvicorn.run(app, host="0.0.0.0", port=port)

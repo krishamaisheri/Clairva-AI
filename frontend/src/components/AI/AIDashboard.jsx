@@ -100,7 +100,7 @@ const TriageExplain = () => {
 // ─── Tab 2: AI Chat ────────────────────────────────
 
 const AIChat = () => {
-  const [messages, setMessages] = useState([{ role: "assistant", content: "Hello! I'm Bazinga AI, your medical assistant. Ask me about triage, conditions, diagnostics, hospital capacity, or any clinical questions." }]);
+  const [messages, setMessages] = useState([{ role: "assistant", content: "Hello! I'm Clairva AI, your medical assistant. Ask me about triage, conditions, diagnostics, hospital capacity, or any clinical questions." }]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef(null);
@@ -260,7 +260,7 @@ const AIDashboard = () => {
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/20"><Brain size={22} className="text-white" /></div>
-            <div><h1 className="text-xl font-black text-gray-900 tracking-tight">Bazinga AI Hub</h1><p className="text-[11px] text-gray-500">LLM-Powered Clinical Intelligence</p></div>
+            <div><h1 className="text-xl font-black text-gray-900 tracking-tight">Clairva AI Hub</h1><p className="text-[11px] text-gray-500">LLM-Powered Clinical Intelligence</p></div>
           </div>
           <div className="flex items-center gap-4">
             {health && (

@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { Clock, Home, LineChart, Menu, Search, Settings, Users } from "lucide-react"
+import { useNavigate } from "react-router-dom"
+import { Brain, Clock, Home, LineChart, Menu, Search, Settings, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { DatePickerWithRange } from "@/components/ui/date-range-picker"
@@ -20,6 +21,7 @@ import SymptomSearch from "./SymptomSearch"
 import MedicalAnalysis from "./MedicalAnalysis"
 
 export default function PatientDashboard() {
+  const navigate = useNavigate()
   const [date, setDate] = useState({
     from: new Date(),
     to: new Date(new Date().setDate(new Date().getDate() + 7)),
@@ -38,23 +40,23 @@ export default function PatientDashboard() {
           <div className="px-4 py-2">
             <h3 className="mb-2 text-sm font-medium text-muted-foreground">Main Menu</h3>
             <div className="space-y-1">
-              <Button variant="ghost" className="w-full justify-start">
+              <Button variant="ghost" className="w-full justify-start" onClick={() => navigate("/Hdashboard")}>
                 <Home className="mr-2 h-4 w-4" />
                 Dashboard
               </Button>
-              <Button variant="secondary" className="w-full justify-start">
+              <Button variant="secondary" className="w-full justify-start" onClick={() => navigate("/HPatient")}>
                 <Users className="mr-2 h-4 w-4" />
                 Patients
               </Button>
-              <Button variant="ghost" className="w-full justify-start">
+              <Button variant="ghost" className="w-full justify-start" onClick={() => navigate("/moderator")}>
                 <Clock className="mr-2 h-4 w-4" />
-                Resources
+                Patient Entry
               </Button>
-              <Button variant="ghost" className="w-full justify-start">
-                <Users className="mr-2 h-4 w-4" />
-                Staff Management
+              <Button variant="ghost" className="w-full justify-start" onClick={() => navigate("/ai")}>
+                <Brain className="mr-2 h-4 w-4" />
+                AI Hub
               </Button>
-              <Button variant="ghost" className="w-full justify-start">
+              <Button variant="ghost" className="w-full justify-start" onClick={() => navigate("/analytics")}>
                 <LineChart className="mr-2 h-4 w-4" />
                 Reports & Analytics
               </Button>
@@ -62,7 +64,7 @@ export default function PatientDashboard() {
           </div>
         </nav>
         <div className="border-t p-4">
-          <Button variant="outline" className="w-full">
+          <Button variant="outline" className="w-full" disabled title="Coming soon">
             <Settings className="mr-2 h-4 w-4" />
             Settings
           </Button>
@@ -78,29 +80,29 @@ export default function PatientDashboard() {
         </SheetTrigger>
         <SheetContent side="left" className="w-64 p-0">
           <div className="flex h-14 items-center border-b px-4">
-            <h2 className="text-lg font-semibold">MediCare</h2>
+            <h2 className="text-lg font-semibold">Clairva AI</h2>
           </div>
           <nav className="flex-1 overflow-auto py-4">
             <div className="px-4 py-2">
               <h3 className="mb-2 text-sm font-medium text-muted-foreground">Main Menu</h3>
               <div className="space-y-1">
-                <Button variant="ghost" className="w-full justify-start">
+                <Button variant="ghost" className="w-full justify-start" onClick={() => navigate("/Hdashboard")}>
                   <Home className="mr-2 h-4 w-4" />
                   Dashboard
                 </Button>
-                <Button variant="secondary" className="w-full justify-start">
+                <Button variant="secondary" className="w-full justify-start" onClick={() => navigate("/HPatient")}>
                   <Users className="mr-2 h-4 w-4" />
                   Patients
                 </Button>
-                <Button variant="ghost" className="w-full justify-start">
+                <Button variant="ghost" className="w-full justify-start" onClick={() => navigate("/moderator")}>
                   <Clock className="mr-2 h-4 w-4" />
-                  Resources
+                  Patient Entry
                 </Button>
-                <Button variant="ghost" className="w-full justify-start">
-                  <Users className="mr-2 h-4 w-4" />
-                  Staff Management
+                <Button variant="ghost" className="w-full justify-start" onClick={() => navigate("/ai")}>
+                  <Brain className="mr-2 h-4 w-4" />
+                  AI Hub
                 </Button>
-                <Button variant="ghost" className="w-full justify-start">
+                <Button variant="ghost" className="w-full justify-start" onClick={() => navigate("/analytics")}>
                   <LineChart className="mr-2 h-4 w-4" />
                   Reports & Analytics
                 </Button>
@@ -108,7 +110,7 @@ export default function PatientDashboard() {
             </div>
           </nav>
           <div className="border-t p-4">
-            <Button variant="outline" className="w-full">
+            <Button variant="outline" className="w-full" disabled title="Coming soon">
               <Settings className="mr-2 h-4 w-4" />
               Settings
             </Button>

@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect } from "react";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
 import {
   Brain, MessageSquare, ClipboardList, Stethoscope, Send,
-  Loader2, Activity, Heart, Thermometer, Bot, User, Sparkles,
+  Loader2, Activity, Heart, Thermometer, Bot, User, Sparkles, Home, Users, BarChart3, ClipboardEdit,
 } from "lucide-react";
 
 const API = "http://localhost:8001";
@@ -247,6 +248,7 @@ const colorMap = {
 };
 
 const AIDashboard = () => {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("triage");
   const [health, setHealth] = useState(null);
 
@@ -269,7 +271,13 @@ const AIDashboard = () => {
                 <div className="flex items-center gap-1.5"><PulseIndicator active={health.modules?.llm_engine?.available} />LLM</div>
               </div>
             )}
-            <a href="/" className="text-xs text-gray-500 hover:text-gray-700 transition-colors">← Back</a>
+            <div className="hidden md:flex items-center gap-3 text-xs font-medium text-gray-500">
+              <button onClick={() => navigate("/Hdashboard")} className="flex items-center gap-1 hover:text-gray-800 transition-colors"><Home size={14} />Hospital</button>
+              <button onClick={() => navigate("/HPatient")} className="flex items-center gap-1 hover:text-gray-800 transition-colors"><Users size={14} />Patients</button>
+              <button onClick={() => navigate("/moderator")} className="flex items-center gap-1 hover:text-gray-800 transition-colors"><ClipboardEdit size={14} />Patient Entry</button>
+              <button onClick={() => navigate("/analytics")} className="flex items-center gap-1 hover:text-gray-800 transition-colors"><BarChart3 size={14} />Analytics</button>
+            </div>
+            <button onClick={() => navigate("/")} className="text-xs text-gray-500 hover:text-gray-700 transition-colors">← Back</button>
           </div>
         </div>
       </div>

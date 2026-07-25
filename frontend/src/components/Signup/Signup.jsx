@@ -77,7 +77,9 @@ const Signup = () => {
         {Object.keys(formData).map((field) => (
           <div key={field} className="space-y-2">
             <label className="block text-sm font-medium text-gray-700">
-              {field.charAt(0).toUpperCase() + field.slice(1)}
+              {field
+                .replace(/([A-Z])/g, " $1")
+                .replace(/^./, (c) => c.toUpperCase())}
             </label>
             {field === "password" || field === "confirmPassword" ? (
               <div className="relative">

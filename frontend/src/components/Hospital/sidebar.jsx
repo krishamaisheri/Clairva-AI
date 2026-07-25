@@ -1,7 +1,7 @@
 "use client"
 
 import { useNavigate, useLocation } from "react-router-dom"
-import { Activity, BarChart3, Users, Box, FileText, Home, Brain } from "lucide-react"
+import { Activity, BarChart3, Users, Box, Home, Brain } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -23,6 +23,7 @@ export default function DashboardSidebar() {
     { icon: Users, label: "Patients", path: "/HPatient" },
     { icon: Box, label: "Patient Entry", path: "/moderator" },
     { icon: Brain, label: "AI Hub", path: "/ai" },
+    { icon: BarChart3, label: "Analytics", path: "/analytics" },
     { icon: Activity, label: "Login / Signup", path: "/" },
   ]
 
